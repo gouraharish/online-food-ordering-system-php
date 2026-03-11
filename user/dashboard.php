@@ -17,6 +17,11 @@ if(isset($_GET['add'])){
 <html>
 <head>
 
+<div class="container mt-3">
+
+<input type="text" id="search" class="form-control" placeholder="Search food...">
+
+</div>
 <title>Food Menu</title>
 
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -26,7 +31,7 @@ if(isset($_GET['add'])){
 <body class="bg-light">
 
 <div class="container mt-5">
-
+<a href="orders.php" class="btn btn-primary">My Orders</a>
 <h1 class="text-center mb-4">🍔 Food Menu</h1>
 
 <div class="text-end mb-3">
@@ -35,6 +40,7 @@ if(isset($_GET['add'])){
 
 <div class="row">
 
+<div id="productList"></div>
 <?php
 
 $query = "
@@ -78,6 +84,26 @@ Add to Cart
 </div>
 
 </div>
+<script>
 
+document.getElementById("search").addEventListener("keyup", function(){
+
+let search = this.value;
+
+let xhr = new XMLHttpRequest();
+
+xhr.open("GET","search.php?search="+search,true);
+
+xhr.onload = function(){
+
+document.getElementById("productList").innerHTML = this.responseText;
+
+};
+
+xhr.send();
+
+});
+
+</script>
 </body>
 </html>

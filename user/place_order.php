@@ -2,6 +2,9 @@
 session_start();
 include("../config/db.php");
 
+if(!isset($_SESSION['user_id'])){
+die("User not logged in");
+}
 $user_id = $_SESSION['user_id'];
 
 $total = 0;

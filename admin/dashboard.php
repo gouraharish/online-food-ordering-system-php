@@ -1,18 +1,40 @@
 <?php
 include("../config/db.php");
 
-/* COUNT CATEGORIES */
-$cat_query = mysqli_query($conn,"SELECT * FROM categories");
-$total_categories = mysqli_num_rows($cat_query);
+/* TOTAL CATEGORIES */
+$cat_query = mysqli_query($conn,"SELECT COUNT(*) as total FROM categories");
+$cat_data = mysqli_fetch_assoc($cat_query);
+$total_categories = $cat_data['total'];
 
-/* COUNT PRODUCTS */
-$product_query = mysqli_query($conn,"SELECT * FROM products");
-$total_products = mysqli_num_rows($product_query);
+/* TOTAL PRODUCTS */
+$product_query = mysqli_query($conn,"SELECT COUNT(*) as total FROM products");
+$product_data = mysqli_fetch_assoc($product_query);
+$total_products = $product_data['total'];
 
-/* COUNT ORDERS */
-$order_query = mysqli_query($conn,"SELECT * FROM orders");
-$total_orders = mysqli_num_rows($order_query);
+/* TOTAL ORDERS */
+$order_query = mysqli_query($conn,"SELECT COUNT(*) as total FROM orders");
+$order_data = mysqli_fetch_assoc($order_query);
+$total_orders = $order_data['total'];
 
+/* TOTAL REVENUE */
+$revenue_query = mysqli_query($conn,"SELECT SUM(total_amount) as revenue FROM orders");
+$revenue_data = mysqli_fetch_assoc($revenue_query);
+$total_revenue = $revenue_data['revenue'] ?? 0;
+
+/* ORDERS PER DAY */
+$chart_query = mysqli_query($conn,"
+SELECT DATE(created_at) as order_date, COUNT(*) as total
+FROM orders
+GROUP BY DATE(created_at)
+");
+
+$dates = [];
+$counts = [];
+
+while($row = mysqli_fetch_assoc($chart_query)){
+$dates[] = $row['order_date'];
+$counts[] = $row['total'];
+}
 ?>
 
 <!DOCTYPE html>
@@ -22,6 +44,8 @@ $total_orders = mysqli_num_rows($order_query);
 <title>Admin Dashboard</title>
 
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 </head>
 
@@ -48,77 +72,81 @@ $total_orders = mysqli_num_rows($order_query);
 
 <h2 class="mb-4">Admin Dashboard</h2>
 
+<!-- STATISTICS CARDS -->
+
 <div class="row">
 
-<!-- Categories Card -->
-
-<div class="col-md-4 mb-4">
-
-<div class="card text-white bg-primary shadow">
-
-<div class="card-body text-center">
-
-<h4>Total Categories</h4>
-
+<div class="col-md-3 mb-4">
+<div class="card bg-primary text-white shadow text-center p-3">
+<h5>Total Categories</h5>
 <h2><?php echo $total_categories; ?></h2>
-
-<a href="categories.php" class="btn btn-light btn-sm mt-2">
-Manage Categories
-</a>
-
+</div>
 </div>
 
-</div>
-
-</div>
-
-<!-- Products Card -->
-
-<div class="col-md-4 mb-4">
-
-<div class="card text-white bg-success shadow">
-
-<div class="card-body text-center">
-
-<h4>Total Products</h4>
-
+<div class="col-md-3 mb-4">
+<div class="card bg-success text-white shadow text-center p-3">
+<h5>Total Products</h5>
 <h2><?php echo $total_products; ?></h2>
-
-<a href="products.php" class="btn btn-light btn-sm mt-2">
-Manage Products
-</a>
-
+</div>
 </div>
 
-</div>
-
-</div>
-
-<!-- Orders Card -->
-
-<div class="col-md-4 mb-4">
-
-<div class="card text-white bg-warning shadow">
-
-<div class="card-body text-center">
-
-<h4>Total Orders</h4>
-
+<div class="col-md-3 mb-4">
+<div class="card bg-warning text-dark shadow text-center p-3">
+<h5>Total Orders</h5>
 <h2><?php echo $total_orders; ?></h2>
+</div>
+</div>
 
-<a href="orders.php" class="btn btn-light btn-sm mt-2">
-View Orders
-</a>
+<div class="col-md-3 mb-4">
+<div class="card bg-danger text-white shadow text-center p-3">
+<h5>Total Revenue</h5>
+<h2>₹<?php echo $total_revenue; ?></h2>
+</div>
+</div>
+
+</div>
+
+<!-- CHART -->
+
+<div class="card shadow p-4 mt-4">
+
+<h4>Orders Per Day</h4>
+
+<canvas id="ordersChart"></canvas>
 
 </div>
 
 </div>
 
-</div>
+<script>
 
-</div>
+var ctx = document.getElementById('ordersChart').getContext('2d');
 
-</div>
+var ordersChart = new Chart(ctx, {
+
+type: 'bar',
+
+data: {
+labels: <?php echo json_encode($dates); ?>,
+datasets: [{
+label: 'Orders',
+data: <?php echo json_encode($counts); ?>,
+backgroundColor: 'rgba(54, 162, 235, 0.7)'
+}]
+},
+
+options: {
+responsive: true,
+scales: {
+y: {
+beginAtZero: true
+}
+}
+}
+
+});
+
+</script>
 
 </body>
 </html>
